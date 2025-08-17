@@ -101,7 +101,7 @@ def generate_coil_spiral(wrap_clockwise, layer_count, trace_width, trace_spacing
 	arcs = []
 	lines = []
 
-	start_radius = outer_diameter / 2 - turns_per_layer * trace_width - (turns_per_layer - 1) * trace_spacing
+	start_radius = outer_diameter / 2 - (turns_per_layer - 1) * increment - trace_width / 2
 	for layer in range(layer_count):
 		current_radius = start_radius
 
@@ -112,13 +112,16 @@ def generate_coil_spiral(wrap_clockwise, layer_count, trace_width, trace_spacing
 
 		#generate all full turns for one layer
 		for _ in range(turns_per_layer):
-			arcs.extend(generator.loop(
+			new_lines, new_arcs = generator.rounded_square_loop(
 					current_radius,
 					increment,
 					trace_width,
 					layer_names[layer],
-					wrap_direction_multiplier * inverse_turn_mult
-				))
+					wrap_direction_multiplier * inverse_turn_mult,
+					trace_width # corner_radius
+				)
+			lines.extend(new_lines)
+			arcs.extend(new_arcs)
 			current_radius += increment
 
 		# connect to vias

@@ -18,6 +18,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 
 import uuid
+import math
 
 
 class P2D:
@@ -54,7 +55,8 @@ def via(loc: P2D, diameter: float, drill: float, padnum: int = 0) -> str:
 		(remove_unused_layers yes)
 		(keep_end_layers yes)
 		({get_uuid()})
-	)\n"""
+	)
+"""
 
 
 def line(start: P2D, stop: P2D, width: float, layer: str) -> str:
@@ -79,7 +81,8 @@ def line(start: P2D, stop: P2D, width: float, layer: str) -> str:
 		)
 		(layer "{layer}")
 		({get_uuid()})
-	)\n"""
+	)
+"""
 
 
 def arc(start: P2D, mid:P2D, stop: P2D, width: float, layer: str, swap_start_stop: bool) -> str:
@@ -109,7 +112,8 @@ def arc(start: P2D, mid:P2D, stop: P2D, width: float, layer: str, swap_start_sto
 		)
 		(layer "{layer}")
 		({get_uuid()})
-	)\n"""
+	)
+"""
 
 	else:
 		return f"""	(fp_arc
@@ -122,7 +126,8 @@ def arc(start: P2D, mid:P2D, stop: P2D, width: float, layer: str, swap_start_sto
 		)
 		(layer "{layer}")
 		({get_uuid()})
-	)\n"""
+	)
+"""
 
 
 def pad(pid: int, loc: P2D, width: float, height: float, layer: str) -> str:
@@ -146,7 +151,8 @@ def pad(pid: int, loc: P2D, width: float, height: float, layer: str) -> str:
 		(layers "{layer}")
 		(roundrect_rratio 0.25)
 		({get_uuid()})
-	)\n"""
+	)
+"""
 
 
 def get_uuid() -> str:
@@ -196,3 +202,94 @@ def loop(radius: float, increment: float, width: float, layer: str, wrap_multipl
 	]
 
 	return arcs
+
+def diamond_loop(radius: float, increment: float, width: float, layer: str, wrap_multiplier: int) -> list[str]:
+	"""
+	Creates four lines (in a diamond shape), starting at radius, and finishing at radius + increment. Also adds increment to radius
+	at the end
+
+	Args:
+		radius: starting radius (distance from center to vertex) (mm)
+		increment: how far the vertex should exceed the original radius after 1 loop (mm)
+		width: trace width (mm)
+		layer: "F.Cu" or "B.Cu"
+		wrap_multiplier: 1 for CW, -1 for CCW
+
+
+	Returns:
+		list containing 4 lines in string form (will need to be put in .kicad_mod file)
+	"""
+	p1 = P2D(radius, 0)
+	p2 = P2D(0, -wrap_multiplier * radius)
+	p3 = P2D(-radius, 0)
+	p4 = P2D(0, wrap_multiplier * radius)
+	p5 = P2D(radius + increment, 0)
+
+	lines = [
+		line(p1, p2, width, layer),
+		line(p2, p3, width, layer),
+		line(p3, p4, width, layer),
+		line(p4, p5, width, layer)
+	]
+
+	return lines
+
+import math
+
+def rounded_square_loop(radius: float, increment: float, width: float, layer: str, wrap_multiplier: int, corner_radius: float) -> (list[str], list[str]):
+    s = radius
+    s_next = s + increment
+    cr = corner_radius
+    m = wrap_multiplier
+    
+    lines = []
+    arcs = []
+    
+    swap = bool(m + 1)
+
+    # Midpoint calculations
+    sqrt2 = math.sqrt(2)
+    mid1 = P2D(s - cr + cr/sqrt2, m * (-s + cr - cr/sqrt2))
+    mid2 = P2D(-s + cr - cr/sqrt2, m * (-s + cr - cr/sqrt2))
+    mid3 = P2D(-s + cr - cr/sqrt2, m * (s - cr + cr/sqrt2))
+    mid4 = P2D(s_next - cr + cr/sqrt2, m * (s - cr + cr/sqrt2))
+
+    # Path for CW (m=1) from (s,0) to (s_next,0)
+    # 1. From (s,0) to bottom-right corner
+    p_start = P2D(s, 0)
+    p1_a = P2D(s, m * (-s + cr))
+    lines.append(line(p_start, p1_a, width, layer))
+
+    # 2. Bottom-right corner arc
+    p1_b = P2D(s - cr, m * (-s))
+    arcs.append(arc(p1_a, mid1, p1_b, width, layer, swap))
+
+    # 3. Bottom line
+    p2_a = P2D(-s + cr, m * (-s))
+    lines.append(line(p1_b, p2_a, width, layer))
+
+    # 4. Bottom-left corner arc
+    p2_b = P2D(-s, m * (-s + cr))
+    arcs.append(arc(p2_a, mid2, p2_b, width, layer, swap))
+
+    # 5. Left line
+    p3_a = P2D(-s, m * (s - cr))
+    lines.append(line(p2_b, p3_a, width, layer))
+
+    # 6. Top-left corner arc
+    p3_b = P2D(-s + cr, m * s)
+    arcs.append(arc(p3_a, mid3, p3_b, width, layer, swap))
+
+    # 7. Top line
+    p4_a = P2D(s_next - cr, m * s)
+    lines.append(line(p3_b, p4_a, width, layer))
+
+    # 8. Top-right corner arc
+    p4_b = P2D(s_next, m * (s - cr))
+    arcs.append(arc(p4_a, mid4, p4_b, width, layer, swap))
+
+    # 9. Line to end
+    p_end = P2D(s_next, 0)
+    lines.append(line(p4_b, p_end, width, layer))
+
+    return lines, arcs

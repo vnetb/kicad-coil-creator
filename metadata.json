@@ -1,9 +1,9 @@
 {
     "$schema": "https://go.kicad.org/pcm/schemas/v1",
-    "name": "PCB Coil Generator",
+    "name": "PCB Coil Generator(fork)",
     "description": "Generates multilayer PCB coils for direct placement or as a footprint",
     "description_full": "The PCB Coil Creator is an addon that allows you to generate multilayer PCB coils directly within KiCad. It features a UI for configuring parameters like layer count, trace width, and coil dimensions.\n\nThe generated coils can be used as footprints or embedded directly into board designs, making it a versatile tool for various PCB projects.",
-    "identifier": "com.github.DIaLOGIKa-GmbH.kicad-coil-creator",
+    "identifier": "com.github.DIaLOGIKa-GmbH.kicad-coil-creator-fork",
     "type": "plugin",
     "author": {
         "name": "Tim Goll & Jonas Wenner, DIaLOGIKa GmbH",
